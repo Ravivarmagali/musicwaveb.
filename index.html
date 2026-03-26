@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎵 Welcome to WaveForm</title>
+  <a href="player1.html"></a>
+  
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Poppins", sans-serif;
+      overflow: hidden;
+    }
+
+    /* Video background */
+    #bg-video {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      min-width: 100%;
+      min-height: 100%;
+      object-fit: cover;
+      filter: brightness(40%);
+      z-index: -1;
+    }
+
+    /* Overlay text */
+    .overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #fff;
+    }
+
+    .overlay h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      text-shadow: 0 0 10px #1db954, 0 0 20px #1db954;
+      animation: glow 2s infinite alternate;
+    }
+
+    @keyframes glow {
+      from { text-shadow: 0 0 10px #1db954, 0 0 20px #1db954; }
+      to { text-shadow: 0 0 20px #1db954, 0 0 30px #17a44c; }
+    }
+
+    /* Flags */
+    .flags {
+      margin-bottom: 20px;
+    }
+    .flags img {
+      width: 50px;
+      margin: 0 10px;
+      cursor: pointer;
+      border: 2px solid white;
+      border-radius: 50%;
+      transition: transform 0.3s, border 0.3s;
+    }
+    .flags img:hover {
+      transform: scale(1.1);
+      border-color: #1db954;
+    }
+
+    /* Continue button */
+    button#continue-btn {
+      padding: 15px 40px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      background: #1db954;
+      color: white;
+      transition: background 0.3s;
+    }
+    button#continue-btn:hover {
+      background: #17a44c;
+    }
+  </style>
+</head>
+<body>
+
+  <video autoplay muted loop id="bg-video">
+    <source src="videos/concert.mp4" type="video/mp4">
+    Your browser does not support the video tag.
+  </video>
+
+  <div class="overlay">
+    <h1 id="welcome-text">🎵 Welcome to WaveForm</h1>
+
+    <div class="flags">
+      <img src="photos/english.jpg" alt="English" onclick="setLanguage('en')">
+      <img src="photos/hindi.jpg" alt="Hindi" onclick="setLanguage('hi')">
+      <img src="photos/tamil.jpg" alt="Tamil" onclick="setLanguage('ta')">
+      <img src="photos/telugu.jpg" alt="Telugu" onclick="setLanguage('te')">
+    </div>
+
+    <button id="continue-btn" onclick="goToPlayer1()">Continue</button>
+  </div>
+
+  <script>
+    // Default language
+    let language = 'en';
+
+    function setLanguage(lang) {
+      language = lang;
+      const welcome = document.getElementById('welcome-text');
+      switch(lang){
+        case 'en': welcome.textContent = "🎵 Welcome to WaveForm"; break;
+        case 'hi': welcome.textContent = "🎵 WaveForm में आपका स्वागत है"; break;
+        case 'ta': welcome.textContent = "🎵 WaveFormக்கு வரவேற்கிறோம்"; break;
+        case 'te': welcome.textContent = "🎵 WaveForm కు స్వాగతం"; break;
+      }
+      localStorage.setItem('language', language);
+    }
+
+    function goToPlayer1() {
+      window.location.href = 'player1.html';
+    }
+
+    // Load last selected language
+    window.onload = () => {
+      const lang = localStorage.getItem('language');
+      if(lang) setLanguage(lang);
+    }
+  </script>
+
+</body>
+</html>

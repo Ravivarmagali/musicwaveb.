@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>HOME</title>
+        <style>
+            body{
+                background-image:url(https://images.pexels.com/photos/1047442/pexels-photo-1047442.jpeg?cs=srgb&dl=pexels-annamw-1047442.jpg&fm=jpg);
+                background-repeat: no-repeat;
+                background-position: center;
+                background-size: cover;
+                height:100vh;
+                margin:0;
+                display: flex;
+                justify-content: center; 
+                align-items: center;    
+            }
+            h4,strong,b{
+                font-family: cursive;
+                font-weight: bold;
+            }
+            .container {
+                padding: 20px 40px;
+                border-radius: 10px;
+                text-align: center;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            }
+            input {
+                margin: 6px 0;
+                padding: 6px;
+            }
+            input[type="button"]{
+                 background-color: #007BFF;
+                color: white;
+                border: none;
+                padding: 8px 16px;
+                font-size: 16px;
+                border-radius: 5px;
+                cursor: pointer;
+                transition: background-color 0.3s ease;
+            }
+            #error-message {
+                color: red;
+                font-weight: bold;
+                margin-top: 10px;
+                display: block;
+            }
+        </style>
+        <script>
+            var attempt=3;
+            function validate() {
+                let username = document.getElementById("username").value.trim();
+                let password = document.getElementById("password").value.trim();
+                let errormsg = document.getElementById("error-message");
+
+                if (username === "Admin" && password === "CSE") {
+                    alert("login successfull");
+                    window.location.href ="index.html";
+                    return false;
+                } else {
+                    attempt--;
+                    alert("Incorrect Paaword! You have left "+attempt+" attempts");
+                    errormsg.textContent = " Invalid Username or Password ";
+                    if(attempt===0){
+                        document.getElementById("username").disabled=true;
+                        document.getElementById("password").disabled=true;
+                        document.getElementById("submit").disabled=true;
+                        return false;
+                    }
+                }
+            }
+        </script>
+    </head>
+    <body>
+        
+            <div class="container">
+                <div class="main">
+                    <h3> Login </h3><hr/>
+                    <form id="form_id" method="post" name="myform">
+                        <strong>User Name:</strong></br>
+                        <input type="text" name="username" id="username"/></br>
+                        <strong>Password:</strong></br>
+                        <input type="password" name="password" id="password"/></br>
+                        <input type="button" value="Login" id="submit" onclick="validate()"/>
+                    </form>
+                    <span id="error-message"></span>
+                    <span>
+                        <b class="note">Note:</b>
+                        <strong>
+                            For this demo use following username and password<br/>
+                            <b class="valid">
+                                <h4>User Name:Admin<br/>Password:CSE</h4>
+                            </b>
+                        </strong>
+                    </span>
+                </div>
+            </div>
+    </body>
+</html>

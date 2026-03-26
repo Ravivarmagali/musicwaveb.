@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎶 Music Wave Player</title>
+<style>
+body, html {margin:0; font-family:'Poppins',sans-serif; background:#0d0d0d; color:white;}
+header {background:linear-gradient(90deg,#1db954,#1ed760); padding:1rem; text-align:center; font-size:2rem; font-weight:bold; position:sticky; top:0; z-index:1000;}
+main {padding:20px; max-width:1200px; margin:0 auto;}
+.search-bar input {width:100%; padding:12px; border-radius:25px; border:none; outline:none; font-size:1rem; margin-bottom:20px; background:#1a1a1a; color:white;}
+.language-tabs {display:flex; justify-content:center; margin-bottom:20px; gap:10px; flex-wrap:wrap;}
+.language-tabs button {padding:10px 20px; border:none; border-radius:25px; cursor:pointer; background:#1a1a1a; color:white; transition:0.2s;}
+.language-tabs button.active {background:#1db954;}
+.songs {display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px;}
+.song {background:#1a1a1a; padding:15px; border-radius:15px; text-align:center; transition:0.3s; cursor:pointer;}
+.song:hover {transform:scale(1.05); box-shadow:0 0 25px #1db954;}
+.song img {width:100%; height:160px; object-fit:cover; border-radius:12px;}
+.song h3 {margin:10px 0 5px; font-size:1.1rem;}
+.song p {font-size:0.9rem; color:#ccc;}
+.song button {background:#1db954; border:none; color:white; padding:8px 15px; border-radius:25px; cursor:pointer; margin:2px; font-weight:bold; transition:0.2s;}
+.song button:hover {background:#17a44c;}
+#playerOverlay {position:fixed; top:0; left:0; width:100%; height:100%; display:none; justify-content:center; align-items:center; z-index:2000; color:white; overflow:hidden;}
+#visualizer {position:absolute; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none; background:#0d0d0d;}
+#playerOverlayContent {position:relative; z-index:2; text-align:center;}
+#playerOverlay img {width:300px; height:300px; object-fit:cover; border-radius:20px; margin-bottom:20px;}
+#playerOverlay h2 {font-size:2rem; margin-bottom:10px;}
+#playerOverlay p {margin-bottom:20px; font-size:1.1rem; color:#ccc;}
+#playerOverlay button {padding:10px 20px; margin:10px; border:none; border-radius:25px; background:#1db954; cursor:pointer; font-weight:bold; transition:0.2s;}
+#playerOverlay button:hover {background:#17a44c;}
+.section-title {font-size:1.5rem; margin-top:30px; margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<header>🎧 Music Wave Player</header>
+
+<main>
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search songs..." onkeyup="filterSongs()">
+    </div>
+
+    <div class="language-tabs">
+        <button class="active" onclick="changeLanguage(event,'all')">All</button>
+        <button onclick="changeLanguage(event,'telugu')">Tamil</button>
+        <button onclick="changeLanguage(event,'hindi')">Telugu</button>
+        <button onclick="changeLanguage(event,'tamil')">Hindi</button>
+        <button onclick="changeLanguage(event,'malayalam')">English</button>
+        <button onclick="changeLanguage(event,'english')">Malayalam</button>
+    </div>
+
+    <div class="songs" id="songsContainer"></div>
+
+    <div class="section-title">❤ Liked Songs</div>
+    <div class="songs" id="likedContainer"></div>
+
+    <div class="section-title">📀 My Playlist</div>
+    <div class="songs" id="playlistContainer"></div>
+
+    <div class="section-title">⭐ Favorites </div>
+    <div class="songs" id="favoritesContainer"></div>
+</main>
+
+<div id="playerOverlay">
+    <canvas id="visualizer"></canvas>
+    <div id="playerOverlayContent">
+        <img id="overlayImg" src="" alt="Album Art">
+        <h2 id="overlayTitle">Song Title</h2>
+        <p id="overlayArtist">Artist Name</p>
+        <audio id="overlayAudio" controls></audio>
+        <div>
+            <button onclick="closePlayer()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ----- Songs -----
+const songs = [];
+for(let i=1;i<=50;i++){
+    const langs=['telugu','hindi','tamil','malayalam','english'];
+    const lang=langs[i%5];
+    songs.push({
+        id: i.toString(),
+        title: `Song ${i}`,
+        artist: `Artist ${i}`,
+        language: lang,
+        src: `songs/Song${i}.mp3`,
+        img: `photos/image${i}.jpg`
+    });
+}
+
+// ----- State -----
+let likedSongs=[], playlist=[], favorites=[], playCounts={}, currentLanguage='all';
+
+// ----- DOM -----
+const songsContainer=document.getElementById('songsContainer');
+const likedContainer=document.getElementById('likedContainer');
+const playlistContainer=document.getElementById('playlistContainer');
+const favoritesContainer=document.getElementById('favoritesContainer');
+const overlay=document.getElementById('playerOverlay');
+const overlayAudio=document.getElementById('overlayAudio');
+const overlayImg=document.getElementById('overlayImg');
+const overlayTitle=document.getElementById('overlayTitle');
+const overlayArtist=document.getElementById('overlayArtist');
+const searchInput=document.getElementById('searchInput');
+const canvas=document.getElementById('visualizer');
+const ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+// ----- Audio Context -----
+
+
+function openPlayer(id){
+    const s = songs.find(x=>x.id===id);
+    overlay.style.display='flex';
+    overlayTitle.textContent = s.title;
+    overlayArtist.textContent = s.artist;
+    overlayImg.src = s.img;
+    overlayAudio.src = s.src;
+
+    // Initialize AudioContext only once
+    if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        source = audioCtx.createMediaElementSource(overlayAudio);
+        analyser = audioCtx.createAnalyser();
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        analyser.fftSize = 256;
+    }
+
+    if(audioCtx.state==='suspended') audioCtx.resume();
+
+    overlayAudio.play().catch(()=>console.log("Click play to start audio."));
+
+    playCounts[id] = (playCounts[id]||0)+1;
+    if(playCounts[id]>=5 && !favorites.includes(id)) favorites.push(id);
+    renderFavorites();
+    startVisualizer();
+}
+
+function closePlayer(){
+    overlay.style.display='none';
+    overlayAudio.pause();
+    stopVisualizer();
+}
+
+let audioCtx = null;
+let analyser = null;
+let source = null;
+let animationId = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Create the analyser
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+
+        // Connect the HTML <audio> element to Web Audio graph
+        source = audioCtx.createMediaElementSource(overlayAudio);
+
+        // 🔊 This line is VERY important — it sends sound to your speakers
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+    }
+}
+
+function startVisualizer() {
+    initAudio();
+
+    if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+    }
+
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    cancelAnimationFrame(animationId);
+
+    function draw() {
+        animationId = requestAnimationFrame(draw);
+        ctx.fillStyle = "#0d0d0d";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        analyser.getByteFrequencyData(dataArray);
+        const barWidth = (canvas.width / bufferLength) * 2.5;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+            const barHeight = dataArray[i];
+            const r = barHeight + 25 * (i / bufferLength);
+            const g = 250 * (i / bufferLength);
+            const b = 50;
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.fillRect(x, canvas.height - barHeight / 2, barWidth, barHeight / 2);
+            x += barWidth + 1;
+        }
+    }
+
+    draw();
+}
+
+function stopVisualizer() {
+    cancelAnimationFrame(animationId);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// Render Songs
+function renderSongs(){
+    songsContainer.innerHTML='';
+    let filtered = songs;
+    if(currentLanguage!=='all') filtered = songs.filter(s=>s.language===currentLanguage);
+    filtered.forEach(song=>{
+        const div=document.createElement('div');
+        div.className='song';
+        div.innerHTML=`
+            <img src="${song.img}">
+            <h3>${song.title}</h3>
+            <p>${song.artist}</p>
+            <button onclick="openPlayer('${song.id}')">▶ Play</button>
+            <button onclick="likeSong('${song.id}')">❤ Like</button>
+            <button onclick="addToPlaylist('${song.id}')">📀 Add</button>`;
+        songsContainer.appendChild(div);
+    });
+    renderLiked(); renderPlaylist(); renderFavorites();
+}
+
+function changeLanguage(e,lang){
+    currentLanguage=lang;
+    document.querySelectorAll('.language-tabs button').forEach(btn=>btn.classList.remove('active'));
+    e.target.classList.add('active');
+    renderSongs();
+}
+
+// Likes & Playlist
+function likeSong(id){ if(!likedSongs.includes(id)) likedSongs.push(id); renderLiked(); }
+function addToPlaylist(id){ if(!playlist.includes(id)) playlist.push(id); renderPlaylist(); }
+function removeLiked(id){ likedSongs = likedSongs.filter(x=>x!==id); renderLiked(); }
+function removePlaylist(id){ playlist = playlist.filter(x=>x!==id); renderPlaylist(); }
+
+function renderLiked(){
+    likedContainer.innerHTML='';
+    likedSongs.forEach(id=>{
+        const s = songs.find(x=>x.id===id);
+        const div=document.createElement('div');
+        div.className='song';
+        div.innerHTML=`
+            <img src="${s.img}"><h3>${s.title}</h3><p>${s.artist}</p>
+            <button onclick="openPlayer('${s.id}')">▶ Play</button>
+            <button onclick="removeLiked('${s.id}')">❌ Remove</button>`;
+        likedContainer.appendChild(div);
+    });
+}
+
+function renderPlaylist(){
+    playlistContainer.innerHTML='';
+    playlist.forEach(id=>{
+        const s = songs.find(x=>x.id===id);
+        const div=document.createElement('div');
+        div.className='song';
+        div.innerHTML=`
+            <img src="${s.img}"><h3>${s.title}</h3><p>${s.artist}</p>
+            <button onclick="openPlayer('${s.id}')">▶ Play</button>
+            <button onclick="removePlaylist('${s.id}')">❌ Remove</button>`;
+        playlistContainer.appendChild(div);
+    });
+}
+
+function renderFavorites(){
+    favoritesContainer.innerHTML='';
+    favorites.forEach(id=>{
+        const s = songs.find(x=>x.id===id);
+        const div=document.createElement('div');
+        div.className='song';
+        div.innerHTML=`<img src="${s.img}"><h3>${s.title}</h3><p>${s.artist}</p>`;
+        favoritesContainer.appendChild(div);
+    });
+}
+
+// Search
+function filterSongs(){
+    const q = searchInput.value.toLowerCase();
+    const filtered = songs.filter(s=>s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q));
+    songsContainer.innerHTML='';
+    filtered.forEach(song=>{
+        const div=document.createElement('div');
+        div.className='song';
+        div.innerHTML=`
+            <img src="${song.img}"><h3>${song.title}</h3><p>${song.artist}</p>
+            <button onclick="openPlayer('${song.id}')">▶ Play</button>
+            <button onclick="likeSong('${song.id}')">❤ Like</button>
+            <button onclick="addToPlaylist('${song.id}')">📀 Add</button>`;
+        songsContainer.appendChild(div);
+    });
+}
+
+// Initialize
+renderSongs();
+</script>
+</body>
+</html>
